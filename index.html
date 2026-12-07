@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Treino Express — Força Limpa, Braços & SNC Preservado</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #263348;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --accent: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  html, body { background: var(--bg); }
+  body { color: var(--text); padding-bottom: calc(100px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
+
+  /* Header */
+  header { background: var(--card); padding: 14px 16px; padding-top: calc(14px + env(safe-area-inset-top)); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+  .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  h1 { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.3px; }
+  h1 small { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 700; letter-spacing: 0; margin-top: 2px; }
+  .week-select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; max-width: 55%; }
+
+  /* Tabs */
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .tab-btn { background: var(--bg); color: var(--muted); border: 1px solid var(--border); padding: 8px 2px; border-radius: 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer; text-align: center; transition: 0.15s; }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Content */
+  .container { padding: 14px; max-width: 600px; margin: 0 auto; }
+  .week-banner { background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.35); padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; margin-bottom: 14px; line-height: 1.38; }
+  .week-banner strong { color: #60a5fa; }
+  .week-banner.deload { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.4); }
+  .week-banner.deload strong { color: var(--accent); }
+  .warn-banner { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 9px 12px; border-radius: 10px; font-size: 0.78rem; margin-bottom: 14px; line-height: 1.38; }
+
+  /* Exercise Card */
+  .ex-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .ex-card.arm-focus { border-left: 4px solid var(--primary); }
+  .ex-card.posterior-focus { border-left: 4px solid var(--success); }
+  .ex-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+  .ex-title { font-size: 0.96rem; font-weight: 700; line-height: 1.25; }
+  .badge { font-size: 0.68rem; font-weight: 700; padding: 3px 7px; border-radius: 6px; white-space: nowrap; text-transform: uppercase; }
+  .badge-reps { background: var(--bg); color: #cbd5e1; border: 1px solid var(--border); }
+  .badge-arm { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+  .badge-post { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+  .ex-cue { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; line-height: 1.38; }
+
+  /* Progression Alert */
+  .prog-alert { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); color: #34d399; font-size: 0.78rem; font-weight: 700; padding: 7px 10px; border-radius: 8px; margin-bottom: 10px; display: none; align-items: center; gap: 6px; }
+  .prog-alert.show { display: flex; }
+
+  /* Sets Table */
+  .set-block { margin-bottom: 10px; }
+  .set-block:last-child { margin-bottom: 0; }
+  .set-row { display: grid; grid-template-columns: 38px 1fr 1fr 44px; gap: 8px; align-items: center; }
+  .set-num { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-align: center; background: var(--bg); padding: 10px 0; border-radius: 8px; }
+  .input-wrap { position: relative; }
+  .input-wrap input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 30px 8px 8px; border-radius: 8px; font-size: 16px; font-weight: 600; text-align: center; }
+  .input-wrap input:focus { outline: none; border-color: var(--primary); }
+  .input-unit { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 0.68rem; color: var(--muted); pointer-events: none; }
+  .check-btn { width: 44px; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s; }
+  .check-btn.done { background: var(--success); border-color: var(--success); color: #fff; }
+  .prev-hint { font-size: 0.7rem; color: var(--muted); margin: 4px 0 0 46px; }
+  .prev-hint b { color: #cbd5e1; font-weight: 700; }
+  .prev-hint .sug { color: var(--accent); font-weight: 700; }
+
+  /* Cardio, Guide, History */
+  .cardio-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 14px; }
+  .cardio-box h3 { font-size: 1rem; margin-bottom: 6px; color: #f8fafc; }
+  .cardio-box p { font-size: 0.82rem; color: var(--muted); line-height: 1.42; margin-bottom: 10px; }
+  .cardio-box p:last-child { margin-bottom: 0; }
+  .hiit-display { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; margin: 10px 0; }
+  .hiit-phase { font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .hiit-clock { font-size: 2.3rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .hiit-round { font-size: 0.78rem; color: var(--muted); }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
+  .btn-accent { background: var(--accent); color: #111827; }
+
+  .hist-group { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px; margin: 18px 0 8px; }
+  .hist-ex { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; }
+  .hist-ex h4 { font-size: 0.86rem; margin-bottom: 6px; }
+  .hist-line { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
+  .hist-line b { color: #cbd5e1; }
+  .hist-line .up { color: #34d399; font-weight: 700; }
+  .hist-line .dl { color: var(--accent); }
+
+  /* Backup Box */
+  textarea.backup-area { width: 100%; height: 70px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 0.75rem; margin-top: 8px; resize: none; }
+
+  /* Sticky Timer Bar */
+  .timer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); padding: 10px 14px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 60; box-shadow: 0 -4px 15px rgba(0,0,0,0.4); }
+  .timer-display { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 68px; color: var(--accent); }
+  .timer-display.zero { color: var(--muted); }
+  .timer-btns { display: flex; gap: 6px; }
+  .t-btn { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+  .t-btn.stop { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #111827; border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; z-index: 70; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 90%; text-align: center; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>⚡ TREINO LIMPO • FORÇA & BRAÇOS<small id="cycleLabel">Ciclo 1</small></h1>
+    <select id="weekSelect" class="week-select" onchange="changeWeek()">
+      <option value="w1">Semana 1 • RIR 2</option>
+      <option value="w2">Semana 2 • RIR 1-2</option>
+      <option value="w3">Semana 3 • RIR 1</option>
+      <option value="w4">Semana 4 • Deload</option>
+    </select>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn" data-tab="upperA" onclick="switchTab('upperA')">Upper A</button>
+    <button class="tab-btn" data-tab="upperB" onclick="switchTab('upperB')">Upper B</button>
+    <button class="tab-btn" data-tab="lower" onclick="switchTab('lower')">Lower</button>
+    <button class="tab-btn" data-tab="cardio" onclick="switchTab('cardio')">Cardio</button>
+    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">Histórico</button>
+  </div>
+</header>
+
+<div class="container" id="appContent"></div>
+
+<div class="timer-bar">
+  <div>
+    <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;font-weight:700;">Descanso</div>
+    <div class="timer-display zero" id="restClock">00:00</div>
+  </div>
+  <div class="timer-btns">
+    <button class="t-btn" onclick="startRest(60)">60s</button>
+    <button class="t-btn" onclick="startRest(75)">75s</button>
+    <button class="t-btn" onclick="startRest(90)">90s</button>
+    <button class="t-btn" onclick="startRest(120)">2m</button>
+    <button class="t-btn stop" onclick="stopRest()">✕</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WORKOUTS = {
+  upperA: [
+    { id: 'ua1', name: '1. Supino Reto Articulado', sets: 3, minR: 6, maxR: 8, rest: 90, tag: 'Força Tronco', type: 'normal', cue: 'Séries tradicionais limpas. Cotovelos a ~45°, carga alta, pare 1-2 reps antes da falha (RIR 1-2) para poupar o SNC.' },
+    { id: 'ua2', name: '2. Barra Fixa no Graviton (ou Puxada Neutra)', sets: 3, minR: 6, maxR: 8, rest: 90, tag: 'Tração Vertical', type: 'normal', assisted: true, cue: 'Use o contrapeso para 6-8 reps limpas e amplas. A cada semana tente diminuir 1 placa de ajuda.' },
+    { id: 'ua3', name: '3. Remada Articulada (Apoio no Peito)', sets: 2, minR: 8, maxR: 10, rest: 75, tag: 'Costas Densas', type: 'normal', cue: 'Pegada neutra fechada. Peito colado no estofado zera o estresse na lombar.' },
+    { id: 'ua4', name: '4. Elevação Lateral na Polia Baixa', sets: 3, minR: 12, maxR: 15, rest: 60, tag: 'Largura Ombro', type: 'arm', cue: 'Cabo na altura do punho/quadril. Tensão contínua para desenhar o deltoide lateral acima do braço.' },
+    { id: 'ua5', name: '5. Tríceps Pushdown na Polia (Corda ou Barra V)', sets: 3, minR: 10, maxR: 12, rest: 75, tag: 'Cabeça Lateral', type: 'arm', cue: 'Séries normais sem bi-set. Trave os cotovelos ao lado do corpo e empurre com força limpa (RIR 1).' },
+    { id: 'ua6', name: '6. Rosca Martelo na Polia com Corda', sets: 3, minR: 10, maxR: 12, rest: 75, tag: 'Perfil do Braço', type: 'arm', cue: 'Pegada neutra estrita. Foco no braquial e braquiorradial para engrossar o braço visto de lado.' }
+  ],
+  upperB: [
+    { id: 'ub1', name: '1. Supino Inclinado Articulado', sets: 3, minR: 8, maxR: 10, rest: 90, tag: 'Peitoral Superior', type: 'normal', cue: 'Foco na porção superior do peito e deltoide anterior. Carga forte com RIR 1-2.' },
+    { id: 'ub2', name: '2. Remada Cavalinho Apoiada (ou Puxada Articulada)', sets: 3, minR: 8, maxR: 10, rest: 90, tag: 'Espessura Costas', type: 'normal', cue: 'Apoio no peito protege sua coluna. Puxe pesado fechando as escápulas.' },
+    { id: 'ub3', name: '3. Mergulho / Paralelas na Máquina (ou Cabo)', sets: 3, minR: 8, maxR: 10, rest: 90, tag: 'Massa Tríceps + Peito', type: 'arm', cue: 'Sentado com costas apoiadas, empurre pesado para baixo. Constrói volume denso nas 3 cabeças do tríceps.' },
+    { id: 'ub4', name: '4. Elevação Lateral com Halteres', sets: 2, minR: 12, maxR: 15, rest: 60, tag: 'Ombro Lateral', type: 'arm', cue: 'Tronco levemente inclinado à frente, suba até a linha dos ombros sem balançar o corpo.' },
+    { id: 'ub5', name: '5. Rosca Scott na Máquina Híbrida', sets: 3, minR: 10, maxR: 12, rest: 75, tag: 'Pico & Braquial', type: 'arm', cue: 'Braços apoiados eliminam roubo. Controle a descida por 2 segundos e suba explosivo.' },
+    { id: 'ub6', name: '6. Tríceps na Máquina Híbrida (ou Francês Polia)', sets: 2, minR: 10, maxR: 12, rest: 75, tag: 'Densidade Tríceps', type: 'arm', cue: 'Ajuste o eixo da máquina híbrida (ou use corda na polia) para estender com carga estável.' }
+  ],
+  lower: [
+    { id: 'lo1', name: '1. Leg Press Horizontal (Torre de Placas)', sets: 3, minR: 6, maxR: 8, rest: 120, tag: 'Força Sem Montagem', type: 'normal', cue: 'Zero tempo montando anilhas! Coloque os pés mais altos na plataforma para poupar os joelhos e ativar glúteos/posteriores.' },
+    { id: 'lo2', name: '2. Cadeira Flexora (ou Mesa Flexora)', sets: 3, minR: 8, maxR: 10, rest: 90, tag: 'Posterior de Coxa', type: 'posterior', cue: 'Força e estabilidade de joelho. Puxe rápido e controle a volta em 2 segundos.' },
+    { id: 'lo3', name: '3. Elevação Pélvica Máquina (ou Cadeira Abdutora)', sets: 3, minR: 8, maxR: 12, rest: 75, tag: 'Potência Glúteo/Quadril', type: 'posterior', cue: 'Fundamental para corrigir o tempo sentado estudando/dirigindo e blindar a lombar.' },
+    { id: 'lo4', name: '4. Cadeira Extensora (Controlada)', sets: 2, minR: 10, maxR: 12, rest: 60, tag: 'Quadríceps', type: 'normal', cue: 'Segure 1 segundo no topo da extensão para isolar o quadríceps com segurança patelar.' },
+    { id: 'lo5', name: '5. Panturrilha no Leg Horizontal (ou Sentado)', sets: 3, minR: 12, maxR: 15, rest: 60, tag: 'Panturrilha / Tornozelo', type: 'normal', cue: 'Faça no mesmo aparelho do exercício 1 para economizar tempo. Alongue 1s embaixo.' }
+  ]
+};
+const GROUP_NAMES = { upperA: 'Upper A', upperB: 'Upper B', lower: 'Lower' };
+const ALL_EX = [...WORKOUTS.upperA, ...WORKOUTS.upperB, ...WORKOUTS.lower];
+const WEEKS = ['w1', 'w2', 'w3', 'w4'];
+const STORE_KEY = 'treino_limpo_v4';
+const OLD_KEY = 'treino_limpo_v3';
+const DELOAD_FACTOR = 0.7;
+
+/* ---------- Armazenamento ---------- */
+function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function safeSet(key, val) { try { localStorage.setItem(key, val); return true; } catch (e) { return false; } }
+
+// Converte o formato antigo ({w1:{...}, w2:{...}}) em ciclo 1 do formato novo
+function migrate(raw) {
+  if (raw && raw.v === 4 && raw.cycles) return raw;
+  const st = { v: 4, cycle: 1, week: 'w1', tab: 'upperA', lastBackup: null, cycles: { '1': {} } };
+  if (raw && typeof raw === 'object') {
+    WEEKS.forEach(w => { if (raw[w]) st.cycles['1'][w] = raw[w]; });
+  }
+  return st;
+}
+
+// Existe alguma carga ou rep digitada?
+function hasAnyLoad(raw) {
+  try {
+    const st = migrate(raw);
+    return Object.values(st.cycles).some(cyc => Object.values(cyc || {}).some(wk =>
+      Object.values(wk || {}).some(ex => Object.values(ex || {}).some(s => s && (s.w !== '' || s.r !== '')))));
+  } catch (e) { return false; }
+}
+
+function loadStore() {
+  let raw = null;
+  try { raw = JSON.parse(safeGet(STORE_KEY) || 'null'); } catch (e) {}
+  if (!raw || !hasAnyLoad(raw)) {
+    let old = null;
+    try { old = JSON.parse(safeGet(OLD_KEY) || 'null'); } catch (e) {}
+    if (old && hasAnyLoad(migrate(old))) raw = old;
+  }
+  return migrate(raw);
+}
+
+let store = loadStore();
+let storageOk = safeSet(STORE_KEY, JSON.stringify(store));
+function saveDB() { storageOk = safeSet(STORE_KEY, JSON.stringify(store)); }
+
+// Pede ao navegador para não apagar os dados sozinho
+if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+
+/* ---------- Números (aceita vírgula) ---------- */
+function parseNum(v) {
+  if (v === null || v === undefined) return NaN;
+  const s = String(v).trim().replace(',', '.');
+  if (s === '') return NaN;
+  return Number(s);
+}
+function normNum(v) {
+  const n = parseNum(v);
+  return isNaN(n) ? '' : String(n);
+}
+function fmt(v) {
+  const n = parseNum(v);
+  if (isNaN(n)) return '';
+  return String(Math.round(n * 100) / 100).replace('.', ',');
+}
+function roundHalf(n) { return Math.round(n * 2) / 2; }
+
+/* ---------- Acesso aos dados ---------- */
+function weekData(cycle, week) {
+  return store.cycles[String(cycle)]?.[week] || null;
+}
+function peekSet(cycle, week, exId, idx) {
+  return weekData(cycle, week)?.[exId]?.[idx] || null;
+}
+function hasWeight(s) { return s && !isNaN(parseNum(s.w)); }
+
+// Referência: o último registro anterior desta série (semana anterior, ou ciclo anterior)
+function findReference(exId, idx) {
+  const cyc = store.cycle;
+  const wi = WEEKS.indexOf(store.week);
+  if (store.week === 'w4') {
+    for (const w of ['w3', 'w2', 'w1']) {
+      const s = peekSet(cyc, w, exId, idx);
+      if (hasWeight(s)) return { s, label: 'Sem. ' + w.slice(1) };
+    }
+    return null;
+  }
+  for (let i = wi - 1; i >= 0; i--) {
+    const s = peekSet(cyc, WEEKS[i], exId, idx);
+    if (hasWeight(s)) return { s, label: 'Sem. ' + WEEKS[i].slice(1) };
+  }
+  // Início de ciclo: usa a última semana pesada do ciclo anterior (pula o deload)
+  for (let c = cyc - 1; c >= 1; c--) {
+    for (const w of ['w3', 'w2', 'w1']) {
+      const s = peekSet(c, w, exId, idx);
+      if (hasWeight(s)) return { s, label: `Ciclo ${c}, sem. ${w.slice(1)}` };
+    }
+  }
+  return null;
+}
+
+function suggestedWeight(ex, ref) {
+  if (!ref) return '';
+  const w = parseNum(ref.s.w);
+  if (store.week === 'w4') {
+    // No graviton o número é ajuda: no deload, mais ajuda (aprox. inverso)
+    if (ex.assisted) return String(roundHalf(w / DELOAD_FACTOR));
+    return String(roundHalf(w * DELOAD_FACTOR));
+  }
+  return String(w);
+}
+
+function getSetData(exId, setIdx, create = true) {
+  const c = String(store.cycle), w = store.week;
+  let s = store.cycles[c]?.[w]?.[exId]?.[setIdx];
+  if (s || !create) return s || null;
+  if (!store.cycles[c]) store.cycles[c] = {};
+  if (!store.cycles[c][w]) store.cycles[c][w] = {};
+  if (!store.cycles[c][w][exId]) store.cycles[c][w][exId] = {};
+  const ex = ALL_EX.find(e => e.id === exId);
+  s = { w: suggestedWeight(ex, findReference(exId, setIdx)), r: '', done: false };
+  store.cycles[c][w][exId][setIdx] = s;
+  return s;
+}
+
+/* ---------- Navegação ---------- */
+let currentTab = WORKOUTS[store.tab] || store.tab === 'cardio' || store.tab === 'history' ? store.tab : 'upperA';
+if (!currentTab) currentTab = 'upperA';
+
+function changeWeek() {
+  store.week = document.getElementById('weekSelect').value;
+  saveDB();
+  render();
+  window.scrollTo(0, 0);
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  store.tab = tab;
+  saveDB();
+  render();
+  window.scrollTo(0, 0);
+}
+
+function updateInput(exId, setIdx, field, val) {
+  const data = getSetData(exId, setIdx);
+  data[field] = normNum(val);
+  saveDB();
+  checkProgression(exId);
+}
+
+function toggleSet(exId, setIdx, autoRest) {
+  const data = getSetData(exId, setIdx);
+  data.done = !data.done;
+  if (data.done) data.at = Date.now();
+  saveDB();
+  if (data.done && autoRest > 0) startRest(autoRest);
+  // Atualiza só o botão para não perder a posição da tela
+  const btn = document.getElementById(`chk-${exId}-${setIdx}`);
+  if (btn) btn.classList.toggle('done', data.done);
+  checkProgression(exId);
+}
+
+function numSetsFor(ex) { return store.week === 'w4' ? Math.max(1, ex.sets - 1) : ex.sets; }
+
+function checkProgression(exId) {
+  const ex = ALL_EX.find(e => e.id === exId);
+  if (!ex) return;
+  let allMax = store.week !== 'w4';
+  for (let i = 0; i < numSetsFor(ex) && allMax; i++) {
+    const d = getSetData(exId, i, false);
+    if (!d || !d.done || parseNum(d.r) < ex.maxR) allMax = false;
+  }
+  const el = document.getElementById('prog-' + exId);
+  if (el) el.classList.toggle('show', allMax);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/* ---------- Renderização ---------- */
+function render() {
+  document.getElementById('weekSelect').value = store.week;
+  document.getElementById('cycleLabel').textContent = `Ciclo ${store.cycle} • ${['Calibrar', 'Progredir', 'Pico', 'Deload'][WEEKS.indexOf(store.week)]}`;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === currentTab));
+
+  const container = document.getElementById('appContent');
+  if (currentTab === 'cardio') { renderCardio(container); return; }
+  if (currentTab === 'history') { renderHistory(container); return; }
+
+  const isDeload = store.week === 'w4';
+  let html = '';
+  if (!storageOk) {
+    html += `<div class="warn-banner">⚠️ Este navegador não está salvando os dados (modo anônimo ou arquivo aberto fora do navegador). Abra pelo link do site no Chrome/Safari.</div>`;
+  }
+  html += `
+    <div class="week-banner ${isDeload ? 'deload' : ''}">
+      ${isDeload
+        ? `<strong>SEMANA 4 — DELOAD:</strong> Séries reduzidas (-40%). As cargas já vêm em ~${Math.round(DELOAD_FACTOR * 100)}% da semana 3 para regenerar o SNC e articulações.`
+        : '<strong>FOCO NATURAL & SNC LIMPO:</strong> Séries tradicionais sem bi-sets ou drop-sets. Pare sempre com <strong>RIR 1–2</strong> (1 ou 2 reps antes da falha) para sair com energia mental!'}
+    </div>
+  `;
+
+  WORKOUTS[currentTab].forEach(ex => {
+    const numSets = numSetsFor(ex);
+    const cardClass = ex.type === 'arm' ? 'arm-focus' : (ex.type === 'posterior' ? 'posterior-focus' : '');
+    const badgeClass = ex.type === 'arm' ? 'badge-arm' : (ex.type === 'posterior' ? 'badge-post' : 'badge-reps');
+    const unit = ex.assisted ? 'aj.' : 'kg';
+    const unitLong = ex.assisted ? 'kg de ajuda' : 'kg';
+
+    html += `
+      <div class="ex-card ${cardClass}">
+        <div class="ex-header">
+          <div class="ex-title">${ex.name}</div>
+          <span class="badge ${badgeClass}">${ex.tag}</span>
+        </div>
+        <div class="ex-cue">${ex.cue} • <strong>Alvo: ${ex.minR}–${ex.maxR} reps</strong></div>
+        <div class="prog-alert" id="prog-${ex.id}">🏆 Teto de ${ex.maxR} reps batido! Próximo treino: ${ex.assisted ? 'TIRE AJUDA!' : 'SUBA A CARGA!'}</div>
+    `;
+
+    for (let i = 0; i < numSets; i++) {
+      const d = getSetData(ex.id, i);
+      const ref = findReference(ex.id, i);
+      let hint = '';
+      if (ref) {
+        const r = ref.s.r ? ` × ${esc(fmt(ref.s.r))}` : '';
+        hint = `${esc(ref.label)}: <b>${esc(fmt(ref.s.w))} ${unitLong}${r}</b>`;
+        if (isDeload) hint += ` → <span class="sug">sugerido ${esc(fmt(suggestedWeight(ex, ref)))} ${unitLong}</span>`;
+      }
+      html += `
+        <div class="set-block">
+          <div class="set-row">
+            <div class="set-num">S${i + 1}</div>
+            <div class="input-wrap">
+              <input type="text" inputmode="decimal" autocomplete="off" placeholder="Carga" value="${esc(fmt(d.w))}" onchange="updateInput('${ex.id}', ${i}, 'w', this.value)">
+              <span class="input-unit">${unit}</span>
+            </div>
+            <div class="input-wrap">
+              <input type="text" inputmode="numeric" autocomplete="off" placeholder="${ex.minR}-${ex.maxR}" value="${esc(fmt(d.r))}" onchange="updateInput('${ex.id}', ${i}, 'r', this.value)">
+              <span class="input-unit">reps</span>
+            </div>
+            <button class="check-btn ${d.done ? 'done' : ''}" id="chk-${ex.id}-${i}" onclick="toggleSet('${ex.id}', ${i}, ${ex.rest})">✓</button>
+          </div>
+          ${hint ? `<div class="prev-hint">${hint}</div>` : ''}
+        </div>
+      `;
+    }
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+  saveDB();
+  WORKOUTS[currentTab].forEach(ex => checkProgression(ex.id));
+}
+
+/* ---------- Áudio (funciona no iPhone após o primeiro toque) ---------- */
+let audioCtx = null;
+function unlockAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const buf = audioCtx.createBuffer(1, 1, 22050);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf; src.connect(audioCtx.destination); src.start(0);
+  } catch (e) {}
+}
+document.addEventListener('pointerdown', unlockAudio, { passive: true });
+
+function beep(freq = 800, dur = 0.15) {
+  try {
+    if (!audioCtx) unlockAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.25, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch (e) {}
+}
+function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+/* ---------- Tela acesa durante o treino ---------- */
+let wakeLock = null;
+let wantWake = false;
+async function keepAwake() {
+  wantWake = true;
+  try {
+    if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+
+/* ---------- Timer de descanso (baseado no relógio, não atrasa) ---------- */
+let restEnd = 0;
+let restTick = null;
+let restLastShown = -1;
+
+function startRest(sec) {
+  unlockAudio();
+  keepAwake();
+  restEnd = Date.now() + sec * 1000;
+  restLastShown = -1;
+  clearInterval(restTick);
+  restTick = setInterval(tickRest, 250);
+  tickRest();
+}
+
+function tickRest() {
+  const remaining = Math.max(0, Math.ceil((restEnd - Date.now()) / 1000));
+  if (remaining !== restLastShown) {
+    // Bipa só se a mudança aconteceu agora (não ao voltar de outro app com o tempo já esgotado)
+    const live = restLastShown !== -1 && restLastShown - remaining === 1;
+    if (live && remaining <= 3 && remaining > 0) beep(600, 0.1);
+    if (remaining === 0) {
+      clearInterval(restTick); restTick = null;
+      if (restLastShown !== 0) { beep(950, 0.35); vibrate([200, 100, 200]); }
+    }
+    restLastShown = remaining;
+    updateRestUI(remaining);
+  }
+}
+
+function stopRest() {
+  clearInterval(restTick); restTick = null;
+  restEnd = 0; restLastShown = 0;
+  updateRestUI(0);
+}
+
+function mmss(sec) {
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+}
+function updateRestUI(sec) {
+  const el = document.getElementById('restClock');
+  el.textContent = mmss(sec);
+  el.classList.toggle('zero', sec === 0);
+}
+
+/* ---------- HIIT na bike (baseado no relógio) ---------- */
+const HIIT_PLAN = (() => {
+  const p = [{ phase: 'warmup', dur: 180, round: 1 }];
+  for (let r = 1; r <= 8; r++) {
+    p.push({ phase: 'sprint', dur: 30, round: r });
+    if (r < 8) p.push({ phase: 'recover', dur: 60, round: r });
+  }
+  p.push({ phase: 'cooldown', dur: 120, round: 8 });
+  return p;
+})();
+const HIIT_TOTAL = HIIT_PLAN.reduce((a, b) => a + b.dur, 0);
+let hiitStart = 0;
+let hiitTick = null;
+let hiitLastSeg = -1;
+let hiitLastSec = -1;
+
+function hiitState() {
+  if (!hiitStart) return { phase: 'idle', sec: 180, round: 1, idx: -1 };
+  let t = (Date.now() - hiitStart) / 1000;
+  if (t >= HIIT_TOTAL) return { phase: 'done', sec: 0, round: 8, idx: HIIT_PLAN.length };
+  for (let i = 0; i < HIIT_PLAN.length; i++) {
+    const seg = HIIT_PLAN[i];
+    if (t < seg.dur) return { phase: seg.phase, sec: Math.ceil(seg.dur - t), round: seg.round, idx: i };
+    t -= seg.dur;
+  }
+}
+
+function startHiit() {
+  if (hiitTick) return;
+  unlockAudio();
+  keepAwake();
+  hiitStart = Date.now();
+  hiitLastSeg = 0; hiitLastSec = -1;
+  hiitTick = setInterval(tickHiit, 250);
+  tickHiit();
+}
+
+function tickHiit() {
+  const st = hiitState();
+  if (st.phase === 'done') {
+    resetHiit(); beep(880, 0.5); vibrate([300, 100, 300]);
+    showToast('HIIT concluído! 💪');
+    return;
+  }
+  if (st.idx !== hiitLastSeg) {
+    const ph = st.phase;
+    if (ph === 'sprint') { beep(1000, 0.3); vibrate(300); }
+    else if (ph === 'recover') beep(450, 0.25);
+    else if (ph === 'cooldown') beep(500, 0.3);
+    hiitLastSeg = st.idx;
+  } else if (st.sec !== hiitLastSec && st.sec <= 3 && st.sec > 0 && hiitLastSec - st.sec === 1) {
+    beep(650, 0.1);
+  }
+  hiitLastSec = st.sec;
+  updateHiitUI(st);
+}
+
+function resetHiit() {
+  clearInterval(hiitTick);
+  hiitTick = null;
+  hiitStart = 0;
+  updateHiitUI(hiitState());
+}
+
+function updateHiitUI(st) {
+  const lbl = document.getElementById('hiitPhaseLabel');
+  const clk = document.getElementById('hiitClockDisplay');
+  const rnd = document.getElementById('hiitRoundLabel');
+  if (!lbl || !clk || !rnd) return;
+  st = st || hiitState();
+  const map = {
+    idle: ['Pronto para iniciar', 'var(--primary)'],
+    warmup: ['Aquecimento Leve', '#60a5fa'],
+    sprint: ['🔥 SPRINT MÁXIMO (CARGA PESADA)', 'var(--danger)'],
+    recover: ['Recuperação (Giro Leve)', 'var(--success)'],
+    cooldown: ['Desaquecimento Final', 'var(--accent)']
+  };
+  lbl.textContent = map[st.phase][0];
+  lbl.style.color = map[st.phase][1];
+  clk.textContent = mmss(st.sec);
+  rnd.textContent = `Ciclo ${st.round} de 8`;
+}
+
+/* ---------- Aba Cardio ---------- */
+function renderCardio(container) {
+  container.innerHTML = `
+    <div class="cardio-box">
+      <h3>⛰️ Esteira Inclinada Restauradora (Prioridade SNC)</h3>
+      <p><strong>Ideal para dias de estudo/trabalho intenso:</strong><br>
+      • <strong>Duração:</strong> 15 a 25 minutos (pós-treino ou dia livre)<br>
+      • <strong>Inclinação:</strong> 8% a 11% (poupa joelhos, pés e tendão de Aquiles)<br>
+      • <strong>Velocidade:</strong> 4,5 a 5,5 km/h. Reduz cortisol e oxigena o cérebro sem fadiga.</p>
+    </div>
+
+    <div class="cardio-box">
+      <h3>🚴‍♂️ HIIT na Bike (Apenas nos dias descansados • 17 min)</h3>
+      <p>Use quando estiver com energia sobrando e quiser descarga rápida de dopamina com impacto zero. 3 min leve ➔ <strong>8x (30s Sprint + 60s Leve)</strong> ➔ 2 min volta à calma.</p>
+      <div class="hiit-display">
+        <div class="hiit-phase" id="hiitPhaseLabel" style="color:var(--primary)">Pronto para iniciar</div>
+        <div class="hiit-clock" id="hiitClockDisplay">03:00</div>
+        <div class="hiit-round" id="hiitRoundLabel">Ciclo 1 de 8</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="startHiit()">▶ Iniciar HIIT</button>
+        <button class="btn btn-danger" onclick="resetHiit()">↺ Resetar</button>
+      </div>
+    </div>
+  `;
+  updateHiitUI();
+}
+
+/* ---------- Aba Histórico & Backup ---------- */
+function bestSet(cycle, week, exId) {
+  const ex = weekData(cycle, week)?.[exId];
+  if (!ex) return null;
+  let best = null;
+  Object.values(ex).forEach(s => {
+    const w = parseNum(s.w), r = parseNum(s.r);
+    if (isNaN(w) || isNaN(r) || !s.done) return;
+    const ref = ALL_EX.find(e => e.id === exId);
+    // No assistido, menos ajuda é melhor
+    const better = !best || (ref?.assisted ? (w < best.w || (w === best.w && r > best.r)) : (w > best.w || (w === best.w && r > best.r)));
+    if (better) best = { w, r };
+  });
+  return best;
+}
+
+function daysSince(ts) { return ts ? Math.floor((Date.now() - ts) / 86400000) : null; }
+
+function renderHistory(container) {
+  const cycles = Object.keys(store.cycles).map(Number).sort((a, b) => a - b);
+  const d = daysSince(store.lastBackup);
+  const backupMsg = d === null ? 'Você ainda não fez nenhum backup.' : (d === 0 ? 'Último backup: hoje.' : `Último backup: há ${d} dia${d > 1 ? 's' : ''}.`);
+
+  let html = `
+    <div class="cardio-box">
+      <h3>🔁 Ciclo atual: ${store.cycle}</h3>
+      <p>Terminou o deload da semana 4? Comece um novo ciclo. As cargas da semana 1 virão da sua última semana pesada, e o histórico deste ciclo fica guardado.</p>
+      <div class="btn-row"><button class="btn btn-accent" onclick="newCycle()">Iniciar ciclo ${store.cycle + 1}</button></div>
+    </div>
+
+    <div class="cardio-box">
+      <h3>💾 Backup das Cargas</h3>
+      <p>${backupMsg} Os dados ficam só neste aparelho. Baixe um arquivo de backup de vez em quando (ou mande para você mesmo no WhatsApp).</p>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="exportFile()">⬇️ Baixar arquivo</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📂 Restaurar arquivo</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="exportText()">📋 Copiar código</button>
+        <button class="btn btn-secondary" onclick="importText()">📥 Restaurar código</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json,text/plain" style="display:none" onchange="importFile(this)">
+      <textarea id="backupBox" class="backup-area" placeholder="Para restaurar por código, cole aqui e toque em Restaurar código."></textarea>
+    </div>
+  `;
+
+  html += `<p style="font-size:0.78rem;color:var(--muted);line-height:1.4;">Melhor série de cada semana (carga × reps, só séries marcadas com ✓). <span style="color:#34d399">↑</span> = melhorou em relação à semana pesada anterior.</p>`;
+
+  Object.keys(WORKOUTS).forEach(g => {
+    html += `<div class="hist-group">${GROUP_NAMES[g]}</div>`;
+    WORKOUTS[g].forEach(ex => {
+      const unit = ex.assisted ? ' aj.' : '';
+      let lines = '';
+      let prev = null;
+      cycles.forEach(c => {
+        const parts = [];
+        WEEKS.forEach(w => {
+          const b = bestSet(c, w, ex.id);
+          if (!b) return;
+          const isDl = w === 'w4';
+          let up = '';
+          if (!isDl && prev) {
+            const improved = ex.assisted ? (b.w < prev.w || (b.w === prev.w && b.r > prev.r)) : (b.w > prev.w || (b.w === prev.w && b.r > prev.r));
+            if (improved) up = ' <span class="up">↑</span>';
+          }
+          if (!isDl) prev = b;
+          parts.push(`<span class="${isDl ? 'dl' : ''}">S${w.slice(1)}${isDl ? ' (D)' : ''}: <b>${fmt(b.w)}${unit}×${fmt(b.r)}</b>${up}</span>`);
+        });
+        if (parts.length) lines += `<div class="hist-line">Ciclo ${c} — ${parts.join(' · ')}</div>`;
+      });
+      html += `<div class="hist-ex"><h4>${ex.name.replace(/^\d+\.\s*/, '')}</h4>${lines || '<div class="hist-line">Sem registros ainda.</div>'}</div>`;
+    });
+  });
+
+  container.innerHTML = html;
+}
+
+function newCycle() {
+  const hasData = !!store.cycles[String(store.cycle)] && Object.keys(store.cycles[String(store.cycle)]).length > 0;
+  if (!hasData) { showToast('Registre algum treino neste ciclo antes de começar outro.'); return; }
+  if (!confirm(`Começar o ciclo ${store.cycle + 1}? O ciclo ${store.cycle} fica salvo no histórico.`)) return;
+  store.cycle += 1;
+  store.week = 'w1';
+  store.cycles[String(store.cycle)] = store.cycles[String(store.cycle)] || {};
+  saveDB();
+  currentTab = 'upperA'; store.tab = 'upperA';
+  render();
+  window.scrollTo(0, 0);
+  showToast(`Ciclo ${store.cycle} iniciado!`);
+}
+
+function backupJSON() { return JSON.stringify(store); }
+function markBackup() { store.lastBackup = Date.now(); saveDB(); }
+
+function exportFile() {
+  const blob = new Blob([backupJSON()], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `treino-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  markBackup();
+  renderHistory(document.getElementById('appContent'));
+  showToast('Arquivo de backup baixado.');
+}
+
+async function exportText() {
+  const txt = backupJSON();
+  const box = document.getElementById('backupBox');
+  box.value = txt;
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
+    try { box.select(); ok = document.execCommand('copy'); } catch (e2) {}
+  }
+  markBackup();
+  showToast(ok ? 'Código copiado! Cole no WhatsApp ou bloco de notas.' : 'Selecione o texto da caixa e copie manualmente.');
+}
+
+function applyImport(text) {
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object') throw new Error('inválido');
+    const migrated = migrate(parsed);
+    if (!migrated.cycles || typeof migrated.cycles !== 'object') throw new Error('inválido');
+    if (!confirm('Substituir os dados atuais por este backup?')) return;
+    store = migrated;
+    saveDB();
+    render();
+    showToast('Cargas restauradas com sucesso!');
+  } catch (e) {
+    showToast('Backup inválido. Confira o arquivo ou o código.');
+  }
+}
+
+function importText() {
+  const v = document.getElementById('backupBox').value.trim();
+  if (!v) { showToast('Cole o código de backup na caixa primeiro.'); return; }
+  applyImport(v);
+}
+
+function importFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => applyImport(String(reader.result));
+  reader.readAsText(f);
+  input.value = '';
+}
+
+/* ---------- Avisos ---------- */
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- Ao voltar para o app ---------- */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (restTick) tickRest();
+    if (hiitTick) tickHiit();
+    if (wantWake && (restTick || hiitTick)) keepAwake();
+  }
+});
+
+/* ---------- Funciona offline ---------- */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+
+render();
+</script>
+</body>
+</html>
